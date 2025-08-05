@@ -3604,8 +3604,7 @@ class WhisperPromptForConditionalGeneration(WhisperPreTrainedModel):
         ```"""
         return_dict = return_dict if return_dict is not None else self.config.use_return_dict
 
-        # TODO => prompt에 대한 shift 계산하기
-        
+        # Handle token shifting for both prompt and non-prompt cases
         if labels is not None and prompts is None:
             if decoder_input_ids is None and decoder_inputs_embeds is None:
                 decoder_input_ids = shift_tokens_right(
