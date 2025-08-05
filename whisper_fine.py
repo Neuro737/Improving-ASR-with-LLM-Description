@@ -4,7 +4,7 @@ warnings.filterwarnings("ignore")
 from datasets import Audio
 import torch
 from transformers_prompt import Seq2SeqTrainingArguments, Seq2SeqTrainer, WhisperPromptForConditionalGeneration, GenerationConfig, WhisperFeatureExtractor, WhisperTokenizer, WhisperProcessor
-from utils_prompt import compute_wer, DataCollatorSpeechS2SWhitPadding
+from utils_prompt import compute_wer, DataCollatorSpeechS2SWithPadding
 from data.dataloader import PromptWhisperDataset
 import os
 torch.manual_seed(1004)
@@ -27,6 +27,7 @@ if __name__ == '__main__':
     
     parser.add_argument('--random', action='store_true', help="context perturbation")
     parser.add_argument('--basic', action='store_true', help="collected description")
+    parser.add_argument('--data-root', type=str, default=None, help="path to dataset root directory")
     args = parser.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -40,9 +41,10 @@ if __name__ == '__main__':
     processor = WhisperProcessor.from_pretrained(f'openai/whisper-{args.model}', language='en', task='transcribe')
 
     # data collator  
-    data_collator = DataCollatorSpeechS2SWhitPadding(processor=processor)
+    data_collator = DataCollatorSpeechS2SWithPadding(processor=processor)
     
-    data_root = "/data/jwsuh/whisper-datasets/main"
+    # Make data path configurable via command line argument, environment variable, or default
+    data_root = args.data_root or os.getenv('WHISPER_DATA_ROOT', "/data/jwsuh/whisper-datasets/main")
     
     if args.dataset == 'earning':
         data_train = PromptWhisperDataset(base_path=os.path.join(data_root,"Earnings_Call/"), phase='train', feature_extractor=feature_extractor, audio_type=".mp3", tokenizer=tokenizer, prompt=args.prompt, random=args.random)
@@ -100,7 +102,7 @@ if __name__ == '__main__':
     print("log step:", log_step)
     
     generation_config = GenerationConfig(
-        pos_token_id=50360
+        pos_token_id=tokenizer.convert_tokens_to_ids("<|startofprev|>")
     )
     
     training_args = Seq2SeqTrainingArguments(

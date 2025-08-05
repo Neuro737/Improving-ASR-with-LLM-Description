@@ -69,6 +69,7 @@ class PromptWhisperDataset(torch.utils.data.Dataset):
         self.prompt_pool = []
         self.audio_type = audio_type
         self.basic = basic
+        self._initialize_prompt_pool()  # Initialize prompt pool before loading data
         self._load_data()
         self.feature_extractor = feature_extractor
         self.tokenizer = tokenizer

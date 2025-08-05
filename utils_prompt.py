@@ -21,7 +21,7 @@ import rapidfuzz
 from rapidfuzz.distance import Opcodes
 
 # tokenizer = WhisperTokenizer.from_pretrained('openai/whisper-base', language='en', task='transcribe')
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+# device = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # Moved to avoid duplicate definition
 
 # non-ASCII letters that are not separated by "NFKD" normalization
 ADDITIONAL_DIACRITICS = {
@@ -90,7 +90,7 @@ class BasicTextNormalizer:
         return s
 # prepare feature extractor, tokenizer
 feature_extractor = WhisperFeatureExtractor.from_pretrained('openai/whisper-base')
-tokenizer = WhisperTokenizer.from_pretrained('openai/whisper-base', language='Hindi', task='transcribe')
+tokenizer = WhisperTokenizer.from_pretrained('openai/whisper-base', language='en', task='transcribe')
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 def prepare_dataset(batch):
@@ -104,7 +104,7 @@ def prepare_dataset(batch):
 
 # define a data collator
 @dataclass
-class DataCollatorSpeechS2SWhitPadding:
+class DataCollatorSpeechS2SWithPadding:
     processor: Any
     
     def __call__(self, features: List[Dict[str, Union[List[int], torch.Tensor]]]) -> Dict[str, torch.Tensor]:
@@ -178,6 +178,10 @@ def compute_wer(pred, args, prompts):
         for i in tqdm(range(0, len(pred_ids))):
             cutted_pred_ids.append(pred_ids[i][len(prompts[i][0])+1:])
             cutted_label_ids.append(label_ids[i][len(prompts[i][0])+1:])
+    else:
+        # If no prompts, use the original pred_ids and label_ids
+        cutted_pred_ids = pred_ids
+        cutted_label_ids = label_ids
     
     for i in tqdm(range(0, len(cutted_pred_ids), batch_size)):
         batch_pred_ids = cutted_pred_ids[i:i + batch_size]
